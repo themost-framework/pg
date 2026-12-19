@@ -635,8 +635,9 @@ describe('SqlFormatter', () => {
                  * @type {import('@themost/data').DataCacheStrategy}
                  */
                 const cache = context.configuration.getStrategy(DataCacheStrategy);
+                const { name } = event.target;
                 if (cache) {
-                    return cache.remove('/User/*').then(() => {
+                    return cache.remove(`/User/${name}`).then(() => {
                         return callback();
                     }).catch((err) => {
                         return callback(err);
