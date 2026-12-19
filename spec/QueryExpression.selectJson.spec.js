@@ -7,6 +7,7 @@ import {TestApplication} from './TestApplication';
 import { TraceUtils } from '@themost/common';
 import { DataPermissionEventListener, executeInUnattendedModeAsync } from '@themost/data';
 import { promisify } from 'util';
+import { DataCacheStrategy } from '@themost/data';
 const beforeExecuteAsync = promisify(DataPermissionEventListener.prototype.beforeExecute);
 
 /**
@@ -629,7 +630,20 @@ describe('SqlFormatter', () => {
                 { name: 'Administrators' },
                 { name: 'Users' }
             ];
-            await context.model('User').save(user);
+            await context.model('User').on('after.save', function clearCache(event, callback) {
+                /**
+                 * @type {import('@themost/data').DataCacheStrategy}
+                 */
+                const cache = context.configuration.getStrategy(DataCacheStrategy);
+                if (cache) {
+                    return cache.remove('/User/*').then(() => {
+                        return callback();
+                    }).catch((err) => {
+                        return callback(err);
+                    });
+                }
+                return callback();
+            }).save(user);
         });
         const queryPeople = context.model('Person').asQueryable().select(
             'id', 'familyName', 'givenName', 'jobTitle', 'email'
