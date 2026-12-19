@@ -1,4 +1,4 @@
-import { PostgreSQLFormatter } from '../src/PostgreSQLFormatter';
+import { PostgreSQLFormatter } from '@themost/pg';
 import { QueryExpression } from '@themost/query';
 import { TestApplication } from './TestApplication';
 

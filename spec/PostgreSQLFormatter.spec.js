@@ -1,4 +1,4 @@
-import { PostgreSQLFormatter } from '../src';
+import { PostgreSQLFormatter } from '@themost/pg';
 import { TestApplication } from './TestApplication';
 
 describe('PostgreSQLFormatter', () => {

@@ -5,6 +5,7 @@ babel.config.js
 coverage
 .nyc_output
 .env
+.env.example
 jest.config.js
 jest.setup.js
 jsconfig.json

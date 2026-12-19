@@ -1,6 +1,6 @@
 // eslint-disable-next-line no-unused-vars
 import {DataApplication, DataConfigurationStrategy, NamedDataContext, DataCacheStrategy, DataContext, ODataModelBuilder, ODataConventionModelBuilder} from '@themost/data';
-import { createInstance, PostgreSQLFormatter } from '../src';
+import { createInstance, PostgreSQLFormatter } from '@themost/pg';
 import {createInstance as createConnectionPool, GenericPoolAdapter} from '@themost/pool';
 import { TraceUtils, LangUtils } from '@themost/common';
 import { QueryExpression } from '@themost/query';
@@ -304,46 +304,55 @@ class TestApplication extends DataApplication {
                     if (model.abstract) {
                         return resolve();
                     }
-                    model.migrate(function (err) {
-                        if (err) {
-                            return reject(err);
+                    sourceAdapter.table(model.sourceAdapter).existsAsync().then((sourceTableExists) => {
+                        if (sourceTableExists) {
+                            // disable seeding for this model
+                            model.seed = [];
                         }
-                        (async function () {
-                            const sourceTableExists = await sourceAdapter.table(model.sourceAdapter).existsAsync();
-                            if (sourceTableExists) {
-                                // get source data
-                                let results = await sourceAdapter.executeAsync(`SELECT * FROM "${model.sourceAdapter}"`);
-                                if (results.length > 0) {
-                                    await context.db.executeAsync(`DELETE FROM "${model.sourceAdapter}" WHERE 1=1`);
-                                    const formatter = new PostgreSQLFormatter();
-                                    // get columns of type boolean
-                                    // data should be update to true/false
-                                    // because of an error occurred while trying to insert an integer value to a field of type boolean
-                                    const booleanAttributes = model.attributes.filter((attribute) => attribute.type === 'Boolean');
-                                    for (let result of results) {
-                                        // modify data
-                                        booleanAttributes.forEach((attribute) => {
-                                            if (Object.prototype.hasOwnProperty.call(result, attribute.name)) {
-                                                result[attribute.name] = LangUtils.parseBoolean(result[attribute.name]);
-                                            }
-                                        });
-                                        const sql = formatter.format(new QueryExpression().insert(result).into(model.sourceAdapter));
-                                        // and execute
-                                        await context.db.executeAsync(sql);
-                                    }
-                                    const key = model.getAttribute(model.primaryKey);
-                                    if (key.type === 'Counter') {
-                                        // reset sequence
-                                        await context.db.executeAsync(`select setval(pg_get_serial_sequence('"${model.sourceAdapter}"', '${key.name}'), (select max("${key.name}") from "${model.sourceAdapter}")); `);
+                        model.migrate(function (err) {
+                            if (err) {
+                                return reject(err);
+                            }
+                            (async function () {
+                                if (sourceTableExists) {
+                                    // get source data
+                                    let results = await sourceAdapter.executeAsync(`SELECT * FROM "${model.sourceAdapter}"`);
+                                    if (results.length > 0) {
+                                        await context.db.executeAsync(`DELETE FROM "${model.sourceAdapter}" WHERE 1=1`);
+                                        const formatter = new PostgreSQLFormatter();
+                                        // get columns of type boolean
+                                        // data should be update to true/false
+                                        // because of an error occurred while trying to insert an integer value to a field of type boolean
+                                        const booleanAttributes = model.attributes.filter((attribute) => attribute.type === 'Boolean');
+                                        for (let result of results) {
+                                            // modify data
+                                            booleanAttributes.forEach((attribute) => {
+                                                if (Object.prototype.hasOwnProperty.call(result, attribute.name)) {
+                                                    result[attribute.name] = LangUtils.parseBoolean(result[attribute.name]);
+                                                }
+                                            });
+                                            const sql = formatter.format(new QueryExpression().insert(result).into(model.sourceAdapter));
+                                            // and execute
+                                            await context.db.executeAsync(sql);
+                                        }
+                                        const key = model.getAttribute(model.primaryKey);
+                                        if (key.type === 'Counter') {
+                                            // reset sequence
+                                            await context.db.executeAsync(`select setval(pg_get_serial_sequence('"${model.sourceAdapter}"', '${key.name}'), (select max("${key.name}") from "${model.sourceAdapter}")); `);
+                                        }
                                     }
                                 }
-                            }
-                        })().then(() => {
-                            return resolve();
-                        }).catch((err) => {
-                            return reject(err);
+                            })().then(() => {
+                                return resolve();
+                            }).catch((err) => {
+                                return reject(err);
+                            });
                         });
+
+                    }).catch((err) => {
+                        reject(err);
                     });
+                    
                 });
             }
             await context.db.executeAsync(new QueryExpression().insert({

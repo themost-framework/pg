@@ -1,5 +1,4 @@
 [![npm](https://img.shields.io/npm/v/@themost%2Fpg.svg)](https://www.npmjs.com/package/@themost%2Fpg)
-![Dependency status for latest release](https://img.shields.io/librariesio/release/npm/@themost/pg)
 ![GitHub top language](https://img.shields.io/github/languages/top/themost-framework/pg)
 [![License](https://img.shields.io/npm/l/@themost/pg)](https://github.com/themost-framework/themost/blob/master/LICENSE)
 ![GitHub last commit](https://img.shields.io/github/last-commit/themost-framework/pg)
@@ -42,24 +41,40 @@ Register PostgreSQL adapter on app.json as follows:
 
 ## Testing
 
-Clone project and create a `.env` file to set testing environment variables
+Clone project and create a `.env` file to set testing environment variables. You can copy `.env.example` as a starting point:
+
+    cp .env.example .env
+
+Then update the `.env` file with your PostgreSQL connection details:
 
     DB_HOST=localhost
     DB_PORT=5432
     DB_USER=postgres
     DB_PASSWORD=pass
+    DB_NAME=test_db
     NODE_ENV=development
 
 (*) DB_PASSWORD is optional
 
-If you are using [Gitpod](https://www.gitpod.io/) create a `.env` file and set `DB_USER=gitpod`
+If you are using [Gitpod](https://www.gitpod.io/) create a `.env` file and set `DB_USER=gitpod`:
 
     DB_HOST=localhost
     DB_PORT=5432
     DB_USER=gitpod
+    DB_NAME=test_db
     NODE_ENV=development
 
-Execute `npm test`. 
+### Running Tests
 
-The operation will create a new test database `test_db` with sample data that is going to be used for testing adapter.
+Before running tests, execute the pretest setup command to prepare the test environment:
+
+    npm run pretest
+
+This will set up the necessary test database schema and initialize sample data.
+
+Then run the tests:
+
+    npm test
+
+The test suite will use the database configuration from your `.env` file and create/populate the test database `test_db` with sample data needed for testing the adapter.
 
